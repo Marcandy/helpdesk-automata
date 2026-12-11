@@ -3,7 +3,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +60,27 @@ async def reset_current_user_password(
 ) -> None:
     current_user.hashed_password = get_password_hash(user_update_password.password)
     session.add(current_user)
+    await session.commit()
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    description=(
+        "Log out current user by marking all of their refresh tokens as used. "
+        "Known limitation: already issued access tokens stay valid until they "
+        "expire (up to 15 minutes)."
+    ),
+)
+async def logout_current_user(
+    session: AsyncSession = Depends(new_async_session),
+    current_user: User = Depends(dependencies.get_current_user),
+) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == current_user.user_id)
+        .values(used=True)
+    )
     await session.commit()
 
 
