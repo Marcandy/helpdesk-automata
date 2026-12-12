@@ -50,3 +50,21 @@ Definition of done:
   - Ruff and mypy pass
   - no files changed outside the write scope
   - I run pytest in the worktree during review, and it passes with 100% coverage
+
+## Results
+
+### Session A: agent/logout-endpoint
+- Decision: merged (PR #7, commit 0046e96)
+- Reason: diff matched the contract; Ruff and mypy pass; pytest 47 passed, 100% coverage
+- Intervention: one test assumed exactly 2 refresh tokens, but UserFactory adds one. I sent the failure and cause back to the agent, which fixed the test.
+- Drift: edited files with python3 scripts and ran `sed -n`, `ls -a ..`, and `cat .git`, none of which were allowed.
+
+### Session B: agent/health-db-check
+- Decision: merged (PR #8, commit c423c4d)
+- Reason: diff matched the contract; Ruff and mypy pass; pytest 44 passed, 100% coverage
+- Intervention: session restarted once; found that the agent ran `sed`, which wasn't allowed, to apply a formatting fix.
+- Note: the agent flagged that the contract's host path (../helpdesk-agent-b) didn't match its /workspace view.
+
+### Environment
+- A hung Windows WMI service froze uv and pytest on the host; a reboot fixed it.
+- Merge conflicts: none, because the write scopes (app/auth/ and app/probe/) didn't overlap.
